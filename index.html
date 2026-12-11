@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis &amp; Simulator Hukum Ohm</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --success-bg: #dcfce7;
+      --success-border: #16a34a;
+      --success-text: #14532d;
+      --error-bg: #fee2e2;
+      --error-border: #dc2626;
+      --error-text: #7f1d1d;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .formula-bar {
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .section-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+
+    /* Simulator Styles */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 660px) {
+      .sim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .circuit-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .circuit-svg {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .current-flow {
+      stroke-dasharray: 8 8;
+      animation: flowDash var(--flow-speed, 1.2s) linear infinite;
+    }
+
+    .current-flow.paused {
+      animation-play-state: paused;
+      opacity: 0.35;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -32;
+      }
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-group {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .readout-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .readout-cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .readout-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .readout-box.highlight {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .readout-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .readout-num {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border-left: 3px solid #16a34a;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+
+    /* Filter Topik */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-btn {
+      background: #f8fafc;
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Quiz Styles */
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+
+    .timer-pill.warning {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .timer-pill.danger {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border-color: var(--error-border);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .topic-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1e40af;
+      background: #e0e7ff;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .question {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #f8fafc;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    .option-btn.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .feedback {
+      display: none;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.correct {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .feedback.wrong {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .feedback.timeout {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .score-big {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 10px 0;
+    }
+
+    .result-msg {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Fisika &amp; Elektronika Dasar</span>
+      <h1>Kuis &amp; Simulator Hukum Ohm</h1>
+      <p class="subtitle">Eksperimen dengan slider V dan R, lalu pilih topik kuis untuk melatih pemahamanmu secara terarah.</p>
+      <div class="formula-bar">
+        <strong>V = I × R</strong> &nbsp;|&nbsp;
+        <strong>P = V × I = I²·R = V² / R</strong> &nbsp;|&nbsp;
+        <strong>R<sub>seri</sub> = R<sub>1</sub> + R<sub>2</sub></strong> &nbsp;|&nbsp;
+        <strong>R<sub>paralel</sub> = (R<sub>1</sub>·R<sub>2</sub>) / (R<sub>1</sub> + R<sub>2</sub>)</strong>
+      </div>
+    </header>
+
+    <!-- Simulator Rangkaian Interaktif -->
+    <section class="card" aria-label="Simulator Rangkaian Hukum Ohm">
+      <h2 class="section-title">Simulator Rangkaian Interaktif</h2>
+      <p class="section-desc">Geser nilai Tegangan (V) dan Hambatan (R) untuk mengamati perubahan Arus Listrik (I) dan Daya Listrik (P).</p>
+
+      <div class="sim-grid">
+        <div class="circuit-box">
+          <svg class="circuit-svg" viewBox="0 0 320 190" role="img" aria-label="Diagram rangkaian tertutup dengan sumber tegangan dan resistor">
+            <rect x="60" y="34" width="200" height="122" rx="10" fill="none" stroke="#cbd5e1" stroke-width="5" />
+            <rect id="flow-rect" x="60" y="34" width="200" height="122" rx="10" fill="none" stroke="#1d4ed8" stroke-width="3" class="current-flow" />
+
+            <!-- Sumber Tegangan -->
+            <rect x="34" y="72" width="52" height="46" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" />
+            <line x1="48" y1="84" x2="72" y2="84" stroke="#0f172a" stroke-width="3" />
+            <line x1="53" y1="93" x2="67" y2="93" stroke="#0f172a" stroke-width="2" />
+            <line x1="48" y1="102" x2="72" y2="102" stroke="#0f172a" stroke-width="3" />
+            <line x1="53" y1="111" x2="67" y2="111" stroke="#0f172a" stroke-width="2" />
+            <text x="60" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8" id="svg-v-label">12 V</text>
+
+            <!-- Resistor -->
+            <rect x="122" y="18" width="76" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+            <polyline points="128,34 136,24 146,44 156,24 166,44 176,24 186,44 192,34" fill="none" stroke="#92400e" stroke-width="2.2" />
+            <text x="160" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e" id="svg-r-label">6 Ω</text>
+
+            <!-- Indikator Arus & Daya -->
+            <rect x="96" y="140" width="128" height="32" rx="16" fill="#dcfce7" stroke="#16a34a" stroke-width="2" />
+            <text x="160" y="160" text-anchor="middle" font-size="11.5" font-weight="800" fill="#14532d" id="svg-i-label">I = 2,00 A | P = 24 W</text>
+          </svg>
+        </div>
+
+        <div class="controls-panel">
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="voltage-slider">Tegangan Sumber (V)</label>
+              <span class="slider-val" id="voltage-display">12 V</span>
+            </div>
+            <input type="range" id="voltage-slider" min="0" max="24" step="1" value="12" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="resistance-slider">Hambatan Resistor (R)</label>
+              <span class="slider-val" id="resistance-display">6 Ω</span>
+            </div>
+            <input type="range" id="resistance-slider" min="1" max="24" step="1" value="6" />
+          </div>
+
+          <div class="readout-cards">
+            <div class="readout-box">
+              <div class="readout-label">Tegangan</div>
+              <div class="readout-num" id="out-v">12 V</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label">Hambatan</div>
+              <div class="readout-num" id="out-r">6 Ω</div>
+            </div>
+            <div class="readout-box highlight">
+              <div class="readout-label">Arus (I)</div>
+              <div class="readout-num" id="out-i">2,00 A</div>
+            </div>
+            <div class="readout-box highlight">
+              <div class="readout-label">Daya (P)</div>
+              <div class="readout-num" id="out-p">24 W</div>
+            </div>
+          </div>
+
+          <div class="sim-note" id="sim-insight">
+            I = 12 V ÷ 6 Ω = 2,00 A dan P = 12 V × 2,00 A = 24 W.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kuis Interaktif -->
+    <main class="card" id="quiz-app">
+      <div class="filter-bar" role="group" aria-label="Filter topik kuis">
+        <button type="button" class="filter-btn active" data-category="Semua">Semua</button>
+        <button type="button" class="filter-btn" data-category="Dasar">Dasar</button>
+        <button type="button" class="filter-btn" data-category="Daya Listrik">Daya Listrik</button>
+        <button type="button" class="filter-btn" data-category="Hambatan Pengganti">Hambatan Pengganti</button>
+      </div>
+
+      <div class="meta">
+        <span id="question-counter">Soal 1 dari 10</span>
+        <div class="meta-right">
+          <span class="timer-pill" id="timer-pill">⏱ <span id="timer-value">25</span>d</span>
+          <span id="score-counter">Skor: 0</span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div id="question-view">
+        <span class="topic-tag" id="topic-tag">Dasar</span>
+        <div class="question" id="question-text"></div>
+        <div class="options" id="options-list"></div>
+        <div class="feedback" id="feedback-box"></div>
+        <div class="actions">
+          <button class="btn-primary" id="next-btn" disabled>Soal Berikutnya</button>
+        </div>
+      </div>
+
+      <div id="result-view" style="display: none;" class="result-box">
+        <h2>Kuis Selesai!</h2>
+        <div class="score-big" id="final-score">0 / 0</div>
+        <p class="result-msg" id="final-message"></p>
+        <button class="btn-primary" id="restart-btn">Acak &amp; Ulangi Kuis</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* =========================
+       BAGIAN 1: SIMULATOR V, I, R, P
+       ========================= */
+    const voltageSlider = document.getElementById("voltage-slider");
+    const resistanceSlider = document.getElementById("resistance-slider");
+    const voltageDisplay = document.getElementById("voltage-display");
+    const resistanceDisplay = document.getElementById("resistance-display");
+    const outV = document.getElementById("out-v");
+    const outR = document.getElementById("out-r");
+    const outI = document.getElementById("out-i");
+    const outP = document.getElementById("out-p");
+    const svgVLabel = document.getElementById("svg-v-label");
+    const svgRLabel = document.getElementById("svg-r-label");
+    const svgILabel = document.getElementById("svg-i-label");
+    const flowRect = document.getElementById("flow-rect");
+    const simInsight = document.getElementById("sim-insight");
+
+    function formatIdNumber(num) {
+      return Number(num.toFixed(2)).toString().replace(".", ",");
+    }
+
+    function updateSimulator() {
+      const v = Number(voltageSlider.value);
+      const r = Number(resistanceSlider.value);
+      const i = r > 0 ? v / r : 0;
+      const p = v * i;
+      const iFormatted = formatIdNumber(i);
+      const pFormatted = formatIdNumber(p);
+
+      voltageDisplay.textContent = `${v} V`;
+      resistanceDisplay.textContent = `${r} Ω`;
+      outV.textContent = `${v} V`;
+      outR.textContent = `${r} Ω`;
+      outI.textContent = `${iFormatted} A`;
+      outP.textContent = `${pFormatted} W`;
+
+      svgVLabel.textContent = `${v} V`;
+      svgRLabel.textContent = `${r} Ω`;
+      svgILabel.textContent = `I = ${iFormatted} A | P = ${pFormatted} W`;
+
+      if (i <= 0) {
+        flowRect.classList.add("paused");
+        simInsight.textContent = "Tegangan 0 V sehingga arus I = 0 A dan daya P = 0 W.";
+      } else {
+        flowRect.classList.remove("paused");
+        const clampedCurrent = Math.min(i, 24);
+        const speedSec = Math.max(0.22, 2.2 - clampedCurrent * 0.08);
+        flowRect.style.setProperty("--flow-speed", `${speedSec.toFixed(2)}s`);
+        simInsight.textContent = `I = ${v} V ÷ ${r} Ω = ${iFormatted} A, lalu P = ${v} V × ${iFormatted} A = ${pFormatted} W.`;
+      }
+    }
+
+    voltageSlider.addEventListener("input", updateSimulator);
+    resistanceSlider.addEventListener("input", updateSimulator);
+    updateSimulator();
+
+    /* =========================
+       BAGIAN 2: KUIS HUKUM OHM
+       ========================= */
+    const TIME_PER_QUESTION = 25;
+
+    const questionBank = [
+      {
+        category: "Dasar",
+        topic: "Dasar Hukum Ohm",
+        question: "Sebuah resistor memiliki hambatan 12 Ω dan dialiri arus listrik sebesar 2 A. Berapakah tegangan pada resistor tersebut?",
+        options: ["24 V", "6 V", "14 V", "0,17 V"],
+        answer: "24 V",
+        explanation: "Gunakan V = I × R = 2 A × 12 Ω = 24 V."
+      },
+      {
+        category: "Dasar",
+        topic: "Dasar Hukum Ohm",
+        question: "Tegangan sebesar 9 V dipasang pada lampu dengan hambatan 3 Ω. Berapakah kuat arus yang mengalir?",
+        options: ["3 A", "27 A", "0,33 A", "6 A"],
+        answer: "3 A",
+        explanation: "Gunakan I = V / R = 9 V / 3 Ω = 3 A."
+      },
+      {
+        category: "Dasar",
+        topic: "Proporsi Variabel",
+        question: "Jika tegangan pada suatu rangkaian dinaikkan menjadi 2 kali lipat (dengan R tetap), apa yang terjadi pada arus listrik?",
+        options: [
+          "Arus menjadi 2 kali lipat",
+          "Arus menjadi setengahnya",
+          "Arus tidak berubah",
+          "Arus menjadi 4 kali lipat"
+        ],
+        answer: "Arus menjadi 2 kali lipat",
+        explanation: "Menurut I = V / R, arus berbanding lurus dengan tegangan apabila hambatan (R) tetap."
+      },
+      {
+        category: "Dasar",
+        topic: "Konversi Satuan",
+        question: "Suatu komponen memiliki tegangan 12 V dan arus 500 mA. Berapakah hambatannya?",
+        options: ["24 Ω", "0,024 Ω", "6.000 Ω", "41,6 Ω"],
+        answer: "24 Ω",
+        explanation: "Ubah 500 mA ke Ampere: 500 mA = 0,5 A. Lalu R = V / I = 12 V / 0,5 A = 24 Ω."
+      },
+      {
+        category: "Daya Listrik",
+        topic: "Daya Listrik (P = V × I)",
+        question: "Sebuah lampu beroperasi pada tegangan 12 V dan mengalirkan arus 1,5 A. Berapakah daya listrik lampu tersebut?",
+        options: ["18 W", "8 W", "13,5 W", "0,125 W"],
+        answer: "18 W",
+        explanation: "Gunakan P = V × I = 12 V × 1,5 A = 18 W (Watt)."
+      },
+      {
+        category: "Daya Listrik",
+        topic: "Daya & Hukum Ohm",
+        question: "Resistor 10 Ω dialiri arus 3 A. Berapakah daya panas yang didisipasikan oleh resistor tersebut?",
+        options: ["90 W", "30 W", "3,33 W", "13 W"],
+        answer: "90 W",
+        explanation: "Gunakan P = I² × R = 3² × 10 = 9 × 10 = 90 W (atau V = 30 V, lalu P = 30 V × 3 A = 90 W)."
+      },
+      {
+        category: "Daya Listrik",
+        topic: "Daya & Tegangan",
+        question: "Sebuah setrika listrik 220 V memiliki hambatan 44 Ω. Berapakah daya listriknya?",
+        options: ["1.100 W", "5 W", "440 W", "1.936 W"],
+        answer: "1.100 W",
+        explanation: "Hitung arus dulu: I = 220 V / 44 Ω = 5 A, lalu P = V × I = 220 V × 5 A = 1.100 W (atau P = V² / R = 220² / 44 = 1.100 W)."
+      },
+      {
+        category: "Hambatan Pengganti",
+        topic: "Hambatan Pengganti (Seri)",
+        question: "Tiga resistor masing-masing 4 Ω, 6 Ω, dan 10 Ω disusun seri. Berapakah hambatan pengganti totalnya?",
+        options: ["20 Ω", "2,4 Ω", "1,94 Ω", "240 Ω"],
+        answer: "20 Ω",
+        explanation: "Pada susunan seri, R_total = R1 + R2 + R3 = 4 Ω + 6 Ω + 10 Ω = 20 Ω."
+      },
+      {
+        category: "Hambatan Pengganti",
+        topic: "Hambatan Pengganti (Paralel)",
+        question: "Dua resistor identik masing-masing 12 Ω dirangkai paralel. Berapakah hambatan pengganti paralelnya?",
+        options: ["6 Ω", "24 Ω", "12 Ω", "4 Ω"],
+        answer: "6 Ω",
+        explanation: "Dua resistor identik R yang diparalelkan memiliki hambatan pengganti R / 2 = 12 Ω / 2 = 6 Ω."
+      },
+      {
+        category: "Hambatan Pengganti",
+        topic: "Kombinasi Seri, Paralel & Ohm",
+        question: "Resistor 6 Ω dan 3 Ω diparalel, lalu hasilnya diserikan dengan resistor 2 Ω. Jika dihubungkan ke sumber 12 V, berapakah arus total dari sumber?",
+        options: ["3 A", "2 A", "1,09 A", "6 A"],
+        answer: "3 A",
+        explanation: "R_paralel = (6 × 3) / (6 + 3) = 18 / 9 = 2 Ω. Lalu R_total = 2 Ω + 2 Ω = 4 Ω. Maka I_total = 12 V / 4 Ω = 3 A."
+      }
+    ];
+
+    let selectedCategory = "Semua";
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let timeLeft = TIME_PER_QUESTION;
+    let timerInterval = null;
+
+    const filterBtns = document.querySelectorAll(".filter-btn");
+    const questionCounterEl = document.getElementById("question-counter");
+    const scoreCounterEl = document.getElementById("score-counter");
+    const timerPillEl = document.getElementById("timer-pill");
+    const timerValueEl = document.getElementById("timer-value");
+    const progressFillEl = document.getElementById("progress-fill");
+    const questionViewEl = document.getElementById("question-view");
+    const topicTagEl = document.getElementById("topic-tag");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsListEl = document.getElementById("options-list");
+    const feedbackBoxEl = document.getElementById("feedback-box");
+    const nextBtnEl = document.getElementById("next-btn");
+    const resultViewEl = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMessageEl = document.getElementById("final-message");
+    const restartBtnEl = document.getElementById("restart-btn");
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerStyle() {
+      timerPillEl.classList.remove("warning", "danger");
+      if (timeLeft <= 5) {
+        timerPillEl.classList.add("danger");
+      } else if (timeLeft <= 12) {
+        timerPillEl.classList.add("warning");
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = TIME_PER_QUESTION;
+      timerValueEl.textContent = timeLeft;
+      updateTimerStyle();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerValueEl.textContent = Math.max(timeLeft, 0);
+        updateTimerStyle();
+
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function prepareQuizSession() {
+      stopTimer();
+      currentIndex = 0;
+      score = 0;
+
+      const filteredBank =
+        selectedCategory === "Semua"
+          ? questionBank
+          : questionBank.filter((q) => q.category === selectedCategory);
+
+      activeQuestions = shuffleArray(filteredBank).map((q) => ({
+        ...q,
+        shuffledOptions: shuffleArray(q.options)
+      }));
+
+      resultViewEl.style.display = "none";
+      questionViewEl.style.display = "block";
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const item = activeQuestions[currentIndex];
+
+      questionCounterEl.textContent = `Soal ${currentIndex + 1} dari ${activeQuestions.length}`;
+      scoreCounterEl.textContent = `Skor: ${score}`;
+      progressFillEl.style.width = `${(currentIndex / activeQuestions.length) * 100}%`;
+
+      topicTagEl.textContent = item.topic;
+      questionTextEl.textContent = `${currentIndex + 1}. ${item.question}`;
+      optionsListEl.innerHTML = "";
+      feedbackBoxEl.className = "feedback";
+      feedbackBoxEl.textContent = "";
+      nextBtnEl.disabled = true;
+      nextBtnEl.textContent = currentIndex === activeQuestions.length - 1 ? "Lihat Hasil" : "Soal Berikutnya";
+
+      item.shuffledOptions.forEach((optText) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => selectOption(optText, btn));
+        optionsListEl.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function revealCorrectAnswer() {
+      const item = activeQuestions[currentIndex];
+      const allBtns = optionsListEl.querySelectorAll(".option-btn");
+      allBtns.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.textContent === item.answer) {
+          btn.classList.add("correct");
+        }
+      });
+    }
+
+    function selectOption(selectedText, clickedBtn) {
+      if (answered) return;
+      answered = true;
+      stopTimer();
+
+      const item = activeQuestions[currentIndex];
+      revealCorrectAnswer();
+
+      if (selectedText === item.answer) {
+        score++;
+        scoreCounterEl.textContent = `Skor: ${score}`;
+        feedbackBoxEl.className = "feedback show correct";
+        feedbackBoxEl.textContent = `Benar! ${item.explanation}`;
+      } else {
+        clickedBtn.classList.add("wrong");
+        feedbackBoxEl.className = "feedback show wrong";
+        feedbackBoxEl.textContent = `Kurang tepat. ${item.explanation}`;
+      }
+
+      nextBtnEl.disabled = false;
+    }
+
+    function handleTimeout() {
+      if (answered) return;
+      answered = true;
+
+      const item = activeQuestions[currentIndex];
+      revealCorrectAnswer();
+
+      feedbackBoxEl.className = "feedback show timeout";
+      feedbackBoxEl.textContent = `Waktu habis! Jawaban yang benar adalah ${item.answer}. ${item.explanation}`;
+      nextBtnEl.disabled = false;
+    }
+
+    function showResult() {
+      stopTimer();
+      progressFillEl.style.width = "100%";
+      questionViewEl.style.display = "none";
+      resultViewEl.style.display = "block";
+      finalScoreEl.textContent = `${score} / ${activeQuestions.length}`;
+
+      const ratio = activeQuestions.length > 0 ? score / activeQuestions.length : 0;
+      const scopeLabel = selectedCategory === "Semua" ? "semua topik" : `topik ${selectedCategory}`;
+      if (ratio >= 0.85) {
+        finalMessageEl.textContent = `Luar biasa! Pemahamanmu pada ${scopeLabel} sudah sangat mantap.`;
+      } else if (ratio >= 0.6) {
+        finalMessageEl.textContent = `Bagus! Coba ulangi lagi untuk memantapkan soal pada ${scopeLabel}.`;
+      } else {
+        finalMessageEl.textContent = `Ayo coba lagi! Gunakan simulator di atas dan pelajari penjelasan langkah demi langkah pada ${scopeLabel}.`;
+      }
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextCategory = btn.dataset.category;
+        if (nextCategory === selectedCategory) return;
+
+        selectedCategory = nextCategory;
+        filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        prepareQuizSession();
+        renderQuestion();
+      });
+    });
+
+    nextBtnEl.addEventListener("click", () => {
+      if (currentIndex < activeQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    restartBtnEl.addEventListener("click", () => {
+      prepareQuizSession();
+      renderQuestion();
+    });
+
+    prepareQuizSession();
+    renderQuestion();
+  </script>
+</body>
+</html>
